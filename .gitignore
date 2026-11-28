@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Local inputs and generated output
+input/
+output/
+jobs/
+
+# Diagnostic artifacts produced while testing
+_diag*
+
+# Local credentials and per-machine settings
+gemini_key.txt
+gemini_model.txt
+.env
+.env.*
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
