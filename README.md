@@ -1,152 +1,152 @@
 # trace2eps
 
-PNG/JPG  →  VTracer (SVG)  →  [cleaner opsional]  →  EPS
+PNG/JPG  →  VTracer (SVG)  →  [optional cleaner]  →  EPS
 
-## Pasang (sekali saja)
+## Install (once)
 ```
 pip install -r requirements.txt
 ```
-Inkscape dipakai untuk membuat EPS bila ditemukan. Kalau tidak ada, dipakai CairoSVG
-(di Windows CairoSVG butuh DLL Cairo, jadi sebaiknya pakai Inkscape).
+Inkscape is used to produce EPS when it is found. If it is not available, CairoSVG is used
+(on Windows CairoSVG needs the Cairo DLL, so Inkscape is recommended).
 
-## Pakai
-1. Buat folder `input` di samping `trace2eps.py`, taruh PNG/JPG di dalamnya.
-2. Jalankan:
+## Usage
+1. Create an `input` folder next to `trace2eps.py` and put PNG/JPG files in it.
+2. Run:
    ```
-   python trace2eps.py          # proses file baru saja
-   python trace2eps.py -i       # menu: Enter = file baru, a = semua, 1,3,5-7 = pilih nomor
+   python trace2eps.py          # process new files only
+   python trace2eps.py -i       # menu: Enter = new files, a = all, 1,3,5-7 = select by number
    ```
-   atau klik dua kali `run.bat` (menu interaktif).
-3. Hasil: `output\svg\*.svg` dan `output\eps\*.eps`.
+   or double-click `run.bat` (interactive menu).
+3. Output: `output\svg\*.svg` and `output\eps\*.eps`.
 
-File yang sudah selesai dicatat di `output\processed_history.json` dan dilewati saat dijalankan lagi.
-Kalau parameter diubah, file diproses ulang otomatis. `--force` mengulang semuanya.
+Finished files are recorded in `output\processed_history.json` and skipped on the next run.
+If parameters change, files are reprocessed automatically. `--force` reprocesses everything.
 
-## Opsi yang paling berguna
-| Opsi | Fungsi |
+## Most useful options
+| Option | Purpose |
 |---|---|
-| `--input D:\ai\png --output D:\ai\vector` | folder lain |
-| `--inkscape "C:\Program Files\Inkscape\bin\inkscape.com"` | jalur Inkscape bila tidak ketemu otomatis |
-| `--engine inkscape` / `cairo` | paksa pengubah EPS (tanpa cadangan diam-diam) |
-| `--workers 4` | jumlah proses paralel |
-| `--scale auto` | perbesar x2 bila sisi terpanjang < 1200 px (angka lain: `1`, `2`, `1.5`) |
-| `--colors 16` | kurangi jumlah warna sebelum trace (hasil lebih bersih, path lebih sedikit) |
-| `--speckle 3` | buang bercak kecil (dalam piksel pada ukuran asli) |
-| `--hierarchical cutout` / `stacked` | cutout = tanpa bentuk bertumpuk (disarankan) |
-| `--bg "#ffffff"` | warna latar untuk meratakan PNG transparan |
-| `--clean` | jalankan `cleaner.clean_svg()` sebelum EPS |
+| `--input D:\ai\png --output D:\ai\vector` | use different folders |
+| `--inkscape "C:\Program Files\Inkscape\bin\inkscape.com"` | Inkscape path when it is not found automatically |
+| `--engine inkscape` / `cairo` | force the EPS converter (no silent fallback) |
+| `--workers 4` | number of parallel processes |
+| `--scale auto` | scale x2 when the longest side is < 1200 px (other values: `1`, `2`, `1.5`) |
+| `--colors 16` | reduce the number of colors before tracing (cleaner result, fewer paths) |
+| `--speckle 3` | drop small specks (in pixels at original size) |
+| `--hierarchical cutout` / `stacked` | cutout = no stacked shapes (recommended) |
+| `--bg "#ffffff"` | background color for flattening transparent PNGs |
+| `--clean` | run `cleaner.clean_svg()` before EPS |
 
-Semua opsi: `python trace2eps.py --help`
+All options: `python trace2eps.py --help`
 
-## Menambah cleaner
-Isi fungsi `clean_svg(src, dst)` di `cleaner.py` (saat ini hanya menyalin file), lalu jalankan dengan `--clean`.
-Cleaner bekerja pada SVG, dan EPS dibuat dari SVG yang sudah bersih.
+## Adding a cleaner
+Implement `clean_svg(src, dst)` in `cleaner.py` (currently it only copies the file), then run with `--clean`.
+The cleaner works on SVG, and EPS is produced from the cleaned SVG.
 
-## Setelah selesai, periksa
-- Buka satu EPS di CorelDRAW/Illustrator.
-- Skrip memberi peringatan bila SVG berisi `<image>` atau EPS berisi data bitmap.
+## After it finishes, check
+- Open one EPS in CorelDRAW/Illustrator.
+- The script warns if an SVG contains `<image>` or an EPS contains bitmap data.
 
 
-## Kalau muncul "Proses worker mati mendadak"
-Versi ini menjalankan tiap file di proses Python terpisah, jadi satu file yang crash
-tidak menghentikan batch (file itu ditandai GAGAL beserta exit code-nya).
-Penyebab umum di Python 3.14: paket `vtracer` versi lama (ada perbaikan segfault CPython 3.14
-di rilis baru). Coba:
+## If you see "worker process died unexpectedly"
+This version runs each file in a separate Python process, so one crashing file
+does not stop the batch (that file is marked FAILED together with its exit code).
+A common cause on Python 3.14: an old `vtracer` release (newer releases fix a CPython 3.14
+segfault). Try:
 
     pip install -U vtracer Pillow cairosvg
     python trace2eps.py --workers 1
 
-Kalau masih gagal, kirim nama file + exit code yang tampil.
+If it still fails, send the file name and the exit code shown.
 
 ## Crash 0xc0000005 (access violation)
-Jalankan `python diagnose.py contoh.jpg` dan kirim hasilnya. Kalau crash di langkah vtracer,
-solusi paling pasti: pasang Python 3.12 (python.org) dan jalankan ulang dengan `py -3.12`
-(`py -3.12 -m pip install -r requirements.txt`, lalu `py -3.12 trace2eps.py -i`).
+Run `python diagnose.py sample.jpg` and send the output. If it crashes in the vtracer step,
+the surest fix is to install Python 3.12 (python.org) and rerun with `py -3.12`
+(`py -3.12 -m pip install -r requirements.txt`, then `py -3.12 trace2eps.py -i`).
 
-## Penyebab pasti crash (terkonfirmasi dari crash_log.txt)
-Access violation terjadi di dalam pemanggilan `vtracer.convert_image_to_svg_py` (library native) pada
-Python 3.14 Windows. Solusi: pakai Python 3.12 atau 3.13 (https://www.python.org/downloads/windows/ ,
-centang "py launcher"). `run.bat` otomatis memilih 3.12/3.13 bila terpasang. Python 3.14 boleh tetap ada.
+## Confirmed root cause of the crash (from crash_log.txt)
+The access violation happens inside the `vtracer.convert_image_to_svg_py` call (native library) on
+Python 3.14 Windows. Fix: use Python 3.12 or 3.13 (https://www.python.org/downloads/windows/ ,
+tick "py launcher"). `run.bat` automatically picks 3.12/3.13 when installed. Python 3.14 can stay installed.
 
-## Cleaner (--clean, sudah dipakai run.bat)
-Tahap 1: buang latar polos, gabung warna mirip (MERGE_DELTA), ratakan kurva lurus, satu layer per warna
-(translate dari VTracer ditempel ke koordinat, viewBox/artboard tetap utuh).
-Tahap 2: bentuk hampir elips/lingkaran -> 4 kurva elips sempurna (FIT_ELLIPSE).
-Meluruskan garis hampir horizontal/vertikal tersedia (SNAP_AXIS=True) tapi dimatikan: bisa menimbulkan celah 1px antar bentuk.
-Belum ada: simetri (Tahap 3) dan penutupan lubang kecil (berisiko di mode cutout).
+## Cleaner (--clean, already used by run.bat)
+Stage 1: remove flat backgrounds, merge similar colors (MERGE_DELTA), flatten straight curves, one layer per color
+(VTracer translate values are baked into coordinates; viewBox/artboard stays intact).
+Stage 2: near-elliptical/circular shapes -> 4 perfect elliptical curves (FIT_ELLIPSE).
+Straightening near-horizontal/vertical lines is available (SNAP_AXIS=True) but disabled: it can create 1px gaps between shapes.
+Not yet implemented: symmetry (Stage 3) and small-hole closing (risky in cutout mode).
 
-## Garis putih tipis di tepi (seam)
-Bentuk bertetangga hasil trace saling bersentuhan tanpa tumpang tindih, jadi saat dirender latar putih
-merembes di sambungannya. Cleaner menambah "trapping": tiap layer diberi stroke sewarna setipis
-~0,06% ukuran gambar (TRAP_REL di cleaner.py; 0 = mati). Piksel sambungan turun ~96% pada tes cupcake.
+## Thin white seams at edges
+Adjacent traced shapes touch without overlapping, so the white background bleeds through at their joins
+when rendered. The cleaner adds "trapping": each layer gets a stroke in its own color as thin as
+~0.06% of the image size (TRAP_REL in cleaner.py; 0 = off). Seam pixels dropped ~96% in the cupcake test.
 
-## Warna gelap & urutan layer (trapping)
-- Abu gelap netral yang dekat dengan hitam terdalam di gambar dijadikan hitam itu (DARK_SNAP), supaya garis tepi tidak jadi abu-abu.
-- Layer digambar terang -> gelap; layer yang sangat gelap tidak diberi stroke (NOSTROKE_L), jadi garis hitam tetap setebal aslinya
-  dan warna terang melebar DI BAWAH garis hitam.
-- THIN_REL (membuang bentuk sangat tipis) tersedia tetapi dimatikan: tidak membantu pada tes gembok.
+## Dark colors and layer order (trapping)
+- Neutral dark grays close to the darkest black in the image are snapped to that black (DARK_SNAP), so outlines do not turn gray.
+- Layers are drawn light -> dark; very dark layers get no stroke (NOSTROKE_L), so black lines keep their original thickness
+  and light colors expand UNDER the black lines.
+- THIN_REL (removes very thin shapes) is available but disabled: it did not help in the padlock test.
 
 
-## Alas (underlay) anti-celah putih
-Layer paling bawah `alas` berwarna tergelap = gabungan kontur luar semua bentuk, ditambah garis tepi tipis pada layer gelap. Diuji pada 11 SVG: piksel bolong 11-4870 -> 0. Atur di cleaner.py: `UNDERLAY`, `DARK_TRAP_REL`.
+## Anti-white-gap underlay
+The bottom-most underlay layer in the darkest color is the union of all shapes' outer contours, plus a thin outline on dark layers. Tested on 11 SVGs: hole pixels 11-4870 -> 0. Configure in cleaner.py: `UNDERLAY`, `DARK_TRAP_REL`.
 
-## Artboard 15 MP + JPG preview (anti "quality issue")
-Adobe Stock mensyaratkan artboard vektor minimal 15 MP (maks 65 MP); preview EPS otomatis berkualitas rendah bila artboard kecil. trace2eps kini:
-- memperbesar artboard otomatis ke >= 16 MP (lossless: hanya width/height, viewBox tetap) -> `--artboard-mp 16` (0 = mati)
-- membuat JPG preview dari VEKTOR (bukan dari bitmap asli), latar putih, q95 -> folder `output/jpg` (`--no-preview` untuk mematikan, `--preview-quality`)
-Upload EPS (atau SVG) + jangan di-ZIP. Pakai file JPG hanya sebagai cek visual; Adobe membuat preview sendiri dari EPS.
+## 15 MP artboard + JPG preview (anti "quality issue")
+Adobe Stock requires a vector artboard of at least 15 MP (max 65 MP); an EPS preview is automatically low quality when the artboard is small. trace2eps now:
+- automatically enlarges the artboard to >= 16 MP (lossless: width/height only, viewBox unchanged) -> `--artboard-mp 16` (0 = off)
+- creates a JPG preview from the VECTOR (not the original bitmap), white background, q95 -> `output/jpg` folder (`--no-preview` to disable, `--preview-quality`)
+Upload the EPS (or SVG) + do not ZIP it. Use the JPG only as a visual check; Adobe generates its own preview from the EPS.
 
-## Metadata otomatis (Gemini) -> CSV Adobe Stock
-`run.bat` pertama kali meminta API key Gemini gratis (https://aistudio.google.com/apikey) dan menyimpannya di `gemini_key.txt` (jangan dibagikan). Setelah EPS jadi, trace2eps membuat `output/metadata.csv` berformat Adobe Stock: `Filename,Title,Keywords,Category,Releases`, nama file = nama EPS.
-- Judul/keyword dari gambar (Gemini vision), filter merek & istilah AI, keyword 1-3 kata, maks 49, 10 pertama paling relevan, kategori 1-21 sesuai daftar Adobe.
-- Anti-mirip: tiap item dihindarkan dari judul item sebelumnya; yang tetap mirip dibuat ulang sekali.
-- Cache di `output/metadata.json` (jalankan ulang tidak memakai kuota lagi; hapus file untuk membuat ulang).
-- Opsi: `--meta-hint "e-commerce, online shopping"`, `--meta-only` (hanya metadata untuk EPS yang sudah ada), `--no-meta`, `--gemini-model`.
-Upload: EPS di portal Adobe Stock, lalu impor `metadata.csv` lewat dialog upload-CSV. Tetap centang "Created using generative AI".
+## Automatic metadata (Gemini) -> Adobe Stock CSV
+On first run `run.bat` asks for a free Gemini API key (https://aistudio.google.com/apikey) and stores it in `gemini_key.txt` (do not share it). Once EPS files exist, trace2eps creates `output/metadata.csv` in Adobe Stock format: `Filename,Title,Keywords,Category,Releases`, with the file name set to the EPS name.
+- Titles/keywords come from the image (Gemini vision), with brands and AI terms filtered out, 1-3 word keywords, max 49, the first 10 most relevant, category 1-21 per Adobe's list.
+- Near-duplicate protection: each item is kept away from the previous item's title; items that remain similar are regenerated once.
+- Cached in `output/metadata.json` (rerunning does not use quota again; delete the file to regenerate).
+- Options: `--meta-hint "e-commerce, online shopping"`, `--meta-only` (metadata only for existing EPS files), `--no-meta`, `--gemini-model`.
+Upload: EPS on the Adobe Stock portal, then import `metadata.csv` through the upload-CSV dialog. Still tick "Created using generative AI".
 
-## Smoothing border (anti-kasar)
+## Border smoothing (anti-jagged)
 
-Hasil VTracer sering punya tepi bergerigi karena trace dilakukan per-piksel (ratusan segmen
-pendek 1-2 px yang membentuk tangga). `smooth.py` merapikan ini setelah cleaning:
-resample rapat -> deteksi sudut tajam (dipertahankan) -> Taubin smoothing -> fit ulang
-kurva Bezier (Schneider). Sudut asli tetap tajam, bentuk bergeser maks ~1.2 px.
+VTracer output often has jagged edges because tracing is per-pixel (hundreds of short
+1-2 px segments forming a staircase). `smooth.py` cleans this up after cleaning:
+dense resample -> sharp corner detection (kept) -> Taubin smoothing -> refit
+Bezier curves (Schneider). Original corners stay sharp, shapes shift at most ~1.2 px.
 
-- Matikan: `SMOOTH = False` di `cleaner.py`
-- Atur: `TAUBIN_ITERS`, `MAX_SHIFT`, `FIT_TOL`, `CORNER_DEG` di `smooth.py`
-- Catatan: pada sudut yang sangat tajam bisa muncul celah sabit mikro (puluhan piksel
-  dari jutaan); tidak terlihat pada ukuran normal.
+- Disable: `SMOOTH = False` in `cleaner.py`
+- Tune: `TAUBIN_ITERS`, `MAX_SHIFT`, `FIT_TOL`, `CORNER_DEG` in `smooth.py`
+- Note: very sharp corners can develop microscopic crescent gaps (tens of pixels
+  out of millions); not visible at normal size.
 
-## Model Gemini
-`run.bat` menanyakan nama model setiap dijalankan (Enter = pakai yang terakhir, default `gemini-2.5-flash`).
-Pilihan disimpan di `gemini_model.txt`. Lewat CLI: `--gemini-model NAMA`.
+## Gemini model
+`run.bat` asks for the model name on every run (Enter = use the last one, default `gemini-2.5-flash`).
+The choice is stored in `gemini_model.txt`. Via CLI: `--gemini-model NAME`.
 
-## Satu objek = satu path
-Sebelumnya semua bentuk berwarna sama digabung jadi SATU compound path, sehingga di Illustrator node/seleksi
-terlihat menyatu walau objeknya berjauhan. Sekarang `SPLIT_OBJECTS = True` (di `cleaner.py`): tiap objek jadi
-path sendiri, lubang (mis. bagian dalam huruf O) tetap ikut objek induknya. Set `False` untuk kembali ke gaya lama.
+## One object = one path
+Previously all shapes of the same color were merged into ONE compound path, so in Illustrator nodes/selections
+looked joined even when the objects were far apart. Now `SPLIT_OBJECTS = True` (in `cleaner.py`): each object becomes
+its own path, and holes (e.g. the inside of the letter O) stay with their parent object. Set `False` to return to the old style.
 
-## EPS bersih: tanpa stroke ganda (GROW)
-Sebelumnya "trapping" memakai stroke di tiap path, sehingga EPS (Cairo/Inkscape) menghasilkan
-DUA objek per bentuk (fill + outline stroke) → di Illustrator terlihat seperti banyak layer
-dan node pinggiran ganda. Sekarang `GROW=True` di cleaner.py: pelebaran tipis dilakukan
-langsung pada geometri (node tetap), jadi tiap objek hanya 1 path fill, tanpa stroke.
-Set `GROW=False` untuk perilaku lama.
+## Clean EPS: no double strokes (GROW)
+Previously "trapping" used a stroke on every path, so EPS (Cairo/Inkscape) produced
+TWO objects per shape (fill + outline stroke) → in Illustrator that looked like many layers
+and duplicated edge nodes. Now `GROW=True` in cleaner.py: the thin expansion is applied
+directly to the geometry (nodes unchanged), so each object is a single fill path with no stroke.
+Set `GROW=False` for the old behavior.
 
-## Tanpa lapisan "alas" + warna mirip tidak digabung
-- `UNDERLAY=False`: lapisan alas (salinan kontur semua objek) dimatikan, karena itu yang membuat tiap objek muncul dobel di EPS. Celah putih tetap ditutup oleh pelebaran tipis (GROW).
-- `MERGE_DELTA=2.5` (sebelumnya 6): warna yang mirip tapi beda tidak lagi disatukan. Naikkan lagi jika ingin jumlah warna lebih sedikit.
+## No "underlay" layer + similar colors not merged
+- `UNDERLAY=False`: the underlay layer (a copy of all objects' contours) is off, because it made every object appear twice in EPS. White gaps are still closed by the thin expansion (GROW).
+- `MERGE_DELTA=2.5` (previously 6): similar but distinct colors are no longer merged. Raise it again if you want fewer colors.
 
-## BoundingBox EPS = seluruh artboard
-EPS dari Cairo secara default punya BoundingBox seketat isi gambar, sehingga artboard di Illustrator
-kecil (mis. 4 MP, di bawah syarat 15 MP Adobe Stock). `_fix_cairo_bbox` memaksa BoundingBox ke
-`0 0 W H` (artboard penuh). Dengan Inkscape hal ini tidak terjadi.
+## EPS BoundingBox = full artboard
+By default, Cairo EPS has a BoundingBox as tight as the image content, so the artboard in Illustrator
+is small (e.g. 4 MP, below Adobe Stock's 15 MP requirement). `_fix_cairo_bbox` forces the BoundingBox to
+`0 0 W H` (full artboard). This does not happen with Inkscape.
 
-## File lokal (tidak ikut repo)
+## Local files (not in the repo)
 
-`gemini_key.txt`, `gemini_model.txt`, folder `input/`, `output/`, dan file `_diag*`
-hanya untuk mesin lokal dan sudah masuk `.gitignore`. Isi API key lewat
-`GEMINI_API_KEY`, argumen `--gemini-key`, atau file `gemini_key.txt` yang dibuat sendiri.
+`gemini_key.txt`, `gemini_model.txt`, the `input/` and `output/` folders, and `_diag*` files
+are local-machine only and already covered by `.gitignore`. Provide the API key through
+`GEMINI_API_KEY`, the `--gemini-key` argument, or a `gemini_key.txt` file you create yourself.
 
-## Lisensi
+## License
 
-Dirilis di bawah [MIT License](LICENSE).
+Released under the [MIT License](LICENSE).
